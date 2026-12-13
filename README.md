@@ -33,10 +33,10 @@ The screenshots use sample data (see
   departure they affect.
 - **Line and direction filters** per board, e.g. "only tram 4 towards
   Bahnhof", or one direction per line ("4 towards Bahnhof and 5 towards
-  Laubegg"). A board can also combine neighboring stops (tram 8 from Bahnhof
-  Enge and tram 5 from Bahnhof Enge/Bederstrasse) into one list. If the direction filter matches nothing, the board lists the
-  destinations that line actually serves from that stop, so a typo is easy to
-  fix.
+  Laubegg"). A board can also combine neighboring stops (tram 8 from Zürich
+  Enge, Bahnhof and tram 5 from Zürich Enge, Bahnhof/Bederstr.) into one list.
+  If the direction filter matches nothing, the board lists the destinations
+  that line actually serves from that stop, so a typo is easy to fix.
 - **Time-of-day default board**: before noon the morning board is shown, after
   noon on weekdays the evening board. On weekends the morning board stays all
   day. Picking a tab by hand overrides this for the session.
@@ -216,9 +216,9 @@ direction, by listing them in `stops` instead of `stopName`, `lines` and
   id: 'evening',
   label: 'Tram 5/8 · Bahnhof Enge',
   stops: [                          // the tab shows the first stop's name
-    {stopName: 'Zürich, Bahnhof Enge', lines: ['8'],
+    {stopName: 'Zürich Enge, Bahnhof', lines: ['8'],
      direction: 'Kirche Fluntern'},
-    {stopName: 'Zürich, Bahnhof Enge/Bederstrasse', lines: ['5'],
+    {stopName: 'Zürich Enge, Bahnhof/Bederstr.', lines: ['5'],
      direction: 'Rehalp'},
   ],
   mode: 'tram',

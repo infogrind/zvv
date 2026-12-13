@@ -756,23 +756,27 @@ export function formatCountdown(effective, now) {
   return formatZurichClock(effective);
 }
 
-/** Drops the redundant "Zürich, " prefix for destinations of Zurich stops. */
+/**
+ * Drops the redundant "Zürich, " prefix for destinations of Zurich stops
+ * ("Zürich, Wetlistrasse", but also "Zürich Enge, Bahnhof").
+ */
 export function shortenDestination(destination, stopName) {
   const prefix = 'Zürich, ';
-  if (destination.startsWith(prefix) && String(stopName).startsWith('Zürich,')) {
+  if (destination.startsWith(prefix) && /^Zürich[\s,]/.test(String(stopName))) {
     return destination.slice(prefix.length);
   }
   return destination;
 }
 
 /**
- * Compact stop name for a tab: drops the "Zürich, " prefix and abbreviates
- * "Bahnhof" to "Bhf." and a trailing "strasse" to "str."
- * ("Zürich, Bahnhof Enge" -> "Bhf. Enge", "Wetlistrasse" -> "Wetlistr.").
+ * Compact stop name for a tab: drops the leading "Zürich" (also before a
+ * district, as in "Zürich Enge, Bahnhof") and abbreviates "Bahnhof" to "Bhf."
+ * and a trailing "strasse" to "str." ("Zürich Enge, Bahnhof" -> "Enge, Bhf.",
+ * "Zürich, Wetlistrasse" -> "Wetlistr.").
  */
 export function shortenLabel(name) {
   return String(name)
-      .replace(/^Zürich,\s*/, '')
+      .replace(/^Zürich(,\s*|\s+(?=[^,]+,))/, '')
       .replace(/(^|[\s,/(-])Bahnhof(?=$|[\s,/)-])/g, '$1Bhf.')
       .replace(/strasse(?=$|[\s,/)-])/g, 'str.')
       .replace(/Strasse(?=$|[\s,/)-])/g, 'Str.');

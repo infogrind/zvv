@@ -27,9 +27,9 @@ export const PRESETS = Object.freeze([
     label: 'Tram 5/8 · Bahnhof Enge',
     // Two neighboring stops, merged into one board. The tab shows the first.
     stops: [
-      {stopName: 'Zürich, Bahnhof Enge', lines: ['8'],
+      {stopName: 'Zürich Enge, Bahnhof', lines: ['8'],
        direction: 'Kirche Fluntern'},
-      {stopName: 'Zürich, Bahnhof Enge/Bederstrasse', lines: ['5'],
+      {stopName: 'Zürich Enge, Bahnhof/Bederstr.', lines: ['5'],
        direction: 'Rehalp'},
     ],
     mode: 'tram',
