@@ -76,7 +76,8 @@ async function open(browser, scheme) {
     localStorage.setItem('zvv-webapp.ojp-token', 'demo');
     localStorage.setItem('zvv-webapp.stop-refs', JSON.stringify({
       'Zürich, Wetlistrasse': {stopRef: '1', name: 'Zürich, Wetlistrasse', isStopPoint: false},
-      'Zürich, Bahnhof Enge': {stopRef: '2', name: 'Zürich, Bahnhof Enge', isStopPoint: false}}));
+      'Zürich Enge, Bahnhof': {stopRef: '2', name: 'Zürich Enge, Bahnhof', isStopPoint: false},
+      'Zürich Enge, Bahnhof/Bederstr.': {stopRef: '3', name: 'Zürich Enge, Bahnhof/Bederstr.', isStopPoint: false}}));
     localStorage.setItem('zvv-webapp.favorites', JSON.stringify([
       {stopRef: '8576193', stopName: 'Zürich, Bellevue', isStopPoint: false,
        line: '11', direction: 'Rehalp', mode: 'tram'},

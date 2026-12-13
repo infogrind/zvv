@@ -31,11 +31,12 @@ The screenshots use sample data (see
   disruptions.
 - **Disruption messages** (SIRI situations) are shown inline below the first
   departure they affect.
-- **Line and direction filters** per board, e.g. "only tram 4 towards
-  Bahnhof", or one direction per line ("4 towards Bahnhof and 5 towards
-  Laubegg"). If the direction filter matches nothing, the board lists the
-  destinations that line actually serves from that stop, so a typo is easy to
-  fix.
+- **Line and direction filters** per board, e.g. "only tram 8 towards
+  Kirche Fluntern", or one direction per line ("4 towards Altstetten and 5
+  towards Laubegg"). A board can also combine neighboring stops (tram 8 from Zürich
+  Enge, Bahnhof and tram 5 from Zürich Enge, Bahnhof/Bederstr.) into one list.
+  If the direction filter matches nothing, the board lists the destinations
+  that line actually serves from that stop, so a typo is easy to fix.
 - **Time-of-day default board**: before noon the morning board is shown, after
   noon on weekdays the evening board. On weekends the morning board stays all
   day. Picking a tab by hand overrides this for the session.
@@ -191,7 +192,7 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
   label: 'Tram 4/5 · Wetlistrasse', // accessible name and tooltip
   stopName: 'Zürich, Wetlistrasse', // resolved to an OJP stop ID on first use
   lines: ['4', '5'],                // empty array = all lines
-  direction: {'4': 'Bahnhof', '5': 'Laubegg'},
+  direction: {'4': 'Altstetten', '5': 'Laubegg'},
                                     // substring of the destination; '' = any;
                                     // a string applies to all lines, an
                                     // object sets one per line
@@ -203,8 +204,28 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
 
 The board with the latest `defaultFromHour` that is not after the current
 Zurich hour is shown by default; boards with `weekdaysOnly: true` are skipped
-on weekends (the evening board uses this). The tab itself shows the board's lines and the stop name,
-shortened.
+on weekends (the evening board uses this). The tab itself shows the board's
+lines and the stop name, shortened.
+
+A board can also merge neighboring stops, each with its own lines and
+direction, by listing them in `stops` instead of `stopName`, `lines` and
+`direction` (each stop costs one request per refresh):
+
+```js
+{
+  id: 'evening',
+  label: 'Tram 5/8 · Bahnhof Enge',
+  stops: [                          // the tab shows the first stop's name
+    {stopName: 'Zürich Enge, Bahnhof', lines: ['8'],
+     direction: 'Kirche Fluntern'},
+    {stopName: 'Zürich Enge, Bahnhof/Bederstr.', lines: ['5'],
+     direction: 'Rehalp'},
+  ],
+  mode: 'tram',
+  defaultFromHour: 12,
+  weekdaysOnly: true,
+}
+```
 
 Other tunables live next to it: `REFRESH_SECONDS` (poll interval),
 `MIN_REFRESH_SECONDS` (manual refresh limit), `STALE_AFTER_SECONDS`,

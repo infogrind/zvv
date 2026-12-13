@@ -609,7 +609,7 @@ export function departureState(dep) {
 /**
  * The direction filter that applies to `line`. `direction` is either one
  * string for all lines or an object mapping line → direction, e.g.
- * `{'4': 'Bahnhof', '5': 'Laubegg'}`; a line missing from the map has no
+ * `{'4': 'Altstetten', '5': 'Laubegg'}`; a line missing from the map has no
  * direction filter.
  */
 export function directionForLine(direction, line) {
@@ -622,7 +622,7 @@ export function directionForLine(direction, line) {
   return String(direction ?? '');
 }
 
-/** Human-readable direction filter: "Bahnhof" or "4 → Bahnhof, 5 → Laubegg". */
+/** Human-readable direction filter: "Bahnhof" or "4 → Altstetten, 5 → Laubegg". */
 export function describeDirection(direction) {
   if (direction && typeof direction === 'object') {
     return Object.entries(direction).filter(([, d]) => d)
@@ -646,13 +646,21 @@ export function matchesFilters(dep, {lines = [], direction = ''}) {
   return true;
 }
 
+/**
+ * The filters for one departure: those of the stop it was fetched at when
+ * the preset lists several `stops`, otherwise the preset's own.
+ */
+export function filtersFor(preset, dep) {
+  return preset.stops ? preset.stops[dep.stopIndex ?? 0] : preset;
+}
+
 /** Upcoming departures matching the filters, at most `limit`. */
 export function filterDepartures(departures, filters, now, limit = 6) {
   const out = [];
   for (const dep of departures) {
     const remS = (effectiveTime(dep) - now) / 1000;
     if (remS < -PAST_DEPARTURE_GRACE_SECONDS) continue;
-    if (!matchesFilters(dep, filters)) continue;
+    if (!matchesFilters(dep, filtersFor(filters, dep))) continue;
     out.push(dep);
     if (out.length >= limit) break;
   }
@@ -673,6 +681,23 @@ export function destinationsForLines(departures, lines) {
     }
   }
   return seen;
+}
+
+/**
+ * Merges the departure boards of several stops into one, sorted by time.
+ * Each departure gets `stopIndex` and `stopName`: where it leaves from.
+ */
+export function mergeDepartureBoards(results) {
+  const departures = results.flatMap((r, stopIndex) => r.departures.map(
+      (dep) => ({...dep, stopIndex, stopName: r.stop.name})));
+  departures.sort((a, b) => effectiveTime(a) - effectiveTime(b));
+  return {
+    stop: results[0].stop,
+    stops: results.map((r) => r.stop),
+    fetchedAt: results[0].fetchedAt,
+    responseTimestamp: results[0].responseTimestamp,
+    departures,
+  };
 }
 
 const zurichClockFormat = new Intl.DateTimeFormat('de-CH', {
@@ -731,23 +756,27 @@ export function formatCountdown(effective, now) {
   return formatZurichClock(effective);
 }
 
-/** Drops the redundant "Zürich, " prefix for destinations of Zurich stops. */
+/**
+ * Drops the redundant "Zürich, " prefix for destinations of Zurich stops
+ * ("Zürich, Wetlistrasse", but also "Zürich Enge, Bahnhof").
+ */
 export function shortenDestination(destination, stopName) {
   const prefix = 'Zürich, ';
-  if (destination.startsWith(prefix) && String(stopName).startsWith('Zürich,')) {
+  if (destination.startsWith(prefix) && /^Zürich[\s,]/.test(String(stopName))) {
     return destination.slice(prefix.length);
   }
   return destination;
 }
 
 /**
- * Compact stop name for a tab: drops the "Zürich, " prefix and abbreviates
- * "Bahnhof" to "Bhf." and a trailing "strasse" to "str."
- * ("Zürich, Bahnhof Enge" -> "Bhf. Enge", "Wetlistrasse" -> "Wetlistr.").
+ * Compact stop name for a tab: drops the leading "Zürich" (also before a
+ * district, as in "Zürich Enge, Bahnhof") and abbreviates "Bahnhof" to "Bhf."
+ * and a trailing "strasse" to "str." ("Zürich Enge, Bahnhof" -> "Enge, Bhf.",
+ * "Zürich, Wetlistrasse" -> "Wetlistr.").
  */
 export function shortenLabel(name) {
   return String(name)
-      .replace(/^Zürich,\s*/, '')
+      .replace(/^Zürich(,\s*|\s+(?=[^,]+,))/, '')
       .replace(/(^|[\s,/(-])Bahnhof(?=$|[\s,/)-])/g, '$1Bhf.')
       .replace(/strasse(?=$|[\s,/)-])/g, 'str.')
       .replace(/Strasse(?=$|[\s,/)-])/g, 'Str.');

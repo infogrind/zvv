@@ -18,16 +18,20 @@ export const PRESETS = Object.freeze([
     label: 'Tram 4/5 · Wetlistrasse',
     stopName: 'Zürich, Wetlistrasse',
     lines: ['4', '5'],
-    direction: {'4': 'Bahnhof', '5': 'Laubegg'},  // Per line.
+    direction: {'4': 'Altstetten', '5': 'Laubegg'},  // Per line.
     mode: 'tram',  // Colors the line badge on the tab.
     defaultFromHour: 0,  // Before noon: first tram of the morning commute.
   },
   {
     id: 'evening',
-    label: 'Tram 8 · Bahnhof Enge',
-    stopName: 'Zürich, Bahnhof Enge',
-    lines: ['8'],
-    direction: 'Kirche Fluntern',
+    label: 'Tram 5/8 · Bahnhof Enge',
+    // Two neighboring stops, merged into one board. The tab shows the first.
+    stops: [
+      {stopName: 'Zürich Enge, Bahnhof', lines: ['8'],
+       direction: 'Kirche Fluntern'},
+      {stopName: 'Zürich Enge, Bahnhof/Bederstr.', lines: ['5'],
+       direction: 'Rehalp'},
+    ],
     mode: 'tram',
     defaultFromHour: 12,  // After noon: first tram of the evening commute.
     weekdaysOnly: true,  // Weekends: the morning board stays the default.
@@ -98,11 +102,28 @@ function readJson(storage, key, fallback) {
   }
 }
 
+/** The stops a preset reads: its `stops`, or the preset itself. */
+function presetStops(preset) {
+  return preset.stops || [preset];
+}
+
+/**
+ * A preset with `stops` also gets the `stopName` (the first stop's) and
+ * `lines` (all stops' lines) that tabs and favorites read.
+ */
+function withStopSummary(preset) {
+  if (!preset.stops) return preset;
+  const lines = [...new Set(preset.stops.flatMap((s) => s.lines || []))]
+      .sort((a, b) => a.localeCompare(b, 'de', {numeric: true}));
+  return {...preset, stopName: preset.stops[0].stopName, lines, direction: ''};
+}
+
 /** Creates the mutable state of one departure board. */
 function makeBoard(preset, resolvedStop = null) {
   return {
-    preset,
-    resolvedStop,
+    preset: withStopSummary(preset),
+    // One resolved stop per entry of presetStops(preset), filled lazily.
+    resolvedStops: resolvedStop ? [resolvedStop] : [],
     lastGood: null,
     lastError: '',
     failures: 0,
@@ -554,7 +575,8 @@ export function startApp({
    * nearby board while it follows one line. Null for other boards.
    */
   function favoriteFor(board) {
-    const {preset, resolvedStop} = board;
+    const {preset} = board;
+    const resolvedStop = board.resolvedStops[0];
     if (!resolvedStop || !(preset.favorite || preset.following)) return null;
     return {
       stopRef: resolvedStop.stopRef,
@@ -653,22 +675,25 @@ export function startApp({
     board.inFlight = true;
     board.lastAttemptAt = clock().getTime();
     try {
-      if (!board.resolvedStop) {
-        // Stop names resolve once and are cached, so later visits cost a
-        // single StopEventRequest per refresh.
-        board.resolvedStop = cachedStop(board.preset.stopName);
-        if (!board.resolvedStop) {
-          const stop = await api.resolveStop(board.preset.stopName);
+      // Stop names resolve once and are cached, so later visits cost one
+      // StopEventRequest per stop and refresh.
+      const stops = presetStops(board.preset);
+      for (let i = 0; i < stops.length; i++) {
+        if (board.resolvedStops[i]) continue;
+        let stop = cachedStop(stops[i].stopName);
+        if (!stop) {
+          stop = await api.resolveStop(stops[i].stopName);
           if (isStale()) return;
-          board.resolvedStop = stop;
-          cacheStop(board.preset.stopName, stop);
+          cacheStop(stops[i].stopName, stop);
         }
+        board.resolvedStops[i] = stop;
       }
       const filterVersion = board.filterVersion;
-      const result = await api.fetchDepartures(
-          board.resolvedStop, board.preset.fetchCount || FETCH_COUNT);
+      const fetchCount = board.preset.fetchCount || FETCH_COUNT;
+      const results = await Promise.all(board.resolvedStops.map(
+          (stop) => api.fetchDepartures(stop, fetchCount)));
       if (isStale()) return;
-      board.lastGood = result;
+      board.lastGood = ojp.mergeDepartureBoards(results);
       board.lastError = '';
       board.failures = 0;
       // Filters changed while this was loading: fetch again for the new ones.
@@ -874,16 +899,15 @@ export function startApp({
 
   function renderStopHeader(board) {
     const {preset} = board;
-    const name = board.lastGood ? board.lastGood.stop.name : preset.stopName;
-    const filters = [];
-    const direction = ojp.describeDirection(preset.direction);
-    if (preset.lines.length && !(direction && typeof preset.direction === 'object')) {
-      filters.push(preset.lines.join(','));
-    }
-    if (direction) filters.push(direction);
+    const stops = presetStops(preset);
+    const names = board.lastGood ? board.lastGood.stops.map((s) => s.name) :
+        stops.map((s) => s.stopName);
+    const name = names.length > 1 ?
+        names.map((n) => ojp.shortenLabel(n)).join(' + ') : names[0];
+    const filters = stops.map(describeFilters).filter(Boolean);
     const nodes = [
       el(doc, 'span', 'stop-name', `◉ ${name}`),
-      el(doc, 'span', 'stop-filters', filters.length ? `[${filters.join(' ')}]` : ''),
+      el(doc, 'span', 'stop-filters', filters.length ? `[${filters.join('; ')}]` : ''),
     ];
     const fav = favoriteFor(board);
     if (fav) {
@@ -911,6 +935,35 @@ export function startApp({
       }
     }
     replaceIfChanged(ui.stopHeader, nodes);
+  }
+
+  /** "8 → Kirche Fluntern", or "4 → Altstetten, 5 → Laubegg" for per-line ones. */
+  function describeFilters({lines = [], direction = ''}) {
+    const dir = ojp.describeDirection(direction);
+    if (dir && typeof direction === 'object') return dir;
+    return [lines.join(','), dir].filter(Boolean).join(' ');
+  }
+
+  /**
+   * For each stop whose direction filter matches none of its fetched
+   * departures: where its lines do go, so a wrong direction is easy to spot.
+   */
+  function directionHints(board) {
+    const stops = presetStops(board.preset);
+    const hints = [];
+    stops.forEach((filters, i) => {
+      if (!filters.direction) return;
+      const deps = board.lastGood.departures.filter((d) => d.stopIndex === i);
+      if (deps.some((d) => ojp.matchesFilters(d, filters))) return;
+      const stopName = board.lastGood.stops[i].name;
+      const all = ojp.destinationsForLines(deps, filters.lines || []);
+      if (!all.length) return;
+      const names = all.map((d) => ojp.shortenDestination(d, stopName));
+      const where = stops.length > 1 ? `at ${ojp.shortenLabel(stopName)}` : 'here';
+      hints.push(el(doc, 'li', 'message hint',
+                    `Line ${(filters.lines || []).join(',')} ${where} goes to: ${names.join(', ')}`));
+    });
+    return hints;
   }
 
   function departureRow(dep, stopName, now, pickable) {
@@ -971,30 +1024,22 @@ export function startApp({
       return [el(doc, 'li', board.lastError ? 'message error' : 'message', msg)];
     }
     if (!filtered.length) {
-      const nodes = [el(doc, 'li', 'message', '(no matching departures)')];
-      const {preset} = board;
-      const all = ojp.destinationsForLines(board.lastGood.departures, preset.lines);
-      if (preset.direction && all.length) {
-        const names = all.map((d) => ojp.shortenDestination(d, board.lastGood.stop.name));
-        nodes.push(el(
-            doc, 'li', 'message hint',
-            `Line ${preset.lines.join(',')} here goes to: ${names.join(', ')}`));
-      }
-      return nodes;
+      return [el(doc, 'li', 'message', '(no matching departures)'),
+              ...directionHints(board)];
     }
     const pickable = board.preset.id === NEARBY_BOARD_ID &&
         !board.preset.following;
     const nodes = [];
     const seenSituations = new Set();
     for (const dep of filtered) {
-      nodes.push(departureRow(dep, board.lastGood.stop.name, now, pickable));
+      nodes.push(departureRow(dep, dep.stopName, now, pickable));
       for (const situation of dep.situations) {
         if (seenSituations.has(situation)) continue;
         seenSituations.add(situation);
         nodes.push(el(doc, 'li', 'situation', `▲ ${situation}`));
       }
     }
-    return nodes;
+    return [...nodes, ...directionHints(board)];
   }
 
   function renderDepartures(board, filtered, now) {
