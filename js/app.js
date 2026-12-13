@@ -15,10 +15,10 @@ import * as ojp from './ojp.js';
 export const PRESETS = Object.freeze([
   {
     id: 'morning',
-    label: 'Tram 4 · Wetlistrasse',
+    label: 'Tram 4/5 · Wetlistrasse',
     stopName: 'Zürich, Wetlistrasse',
-    lines: ['4'],
-    direction: 'Bahnhof',
+    lines: ['4', '5'],
+    direction: {'4': 'Bahnhof', '5': 'Laubegg'},  // Per line.
     mode: 'tram',  // Colors the line badge on the tab.
     defaultFromHour: 0,  // Before noon: first tram of the morning commute.
   },
@@ -739,9 +739,9 @@ export function startApp({
     if (preset.id === NEARBY_BOARD_ID) {
       button.append(el(doc, 'span', 'tab-icon', '📍'));
     }
-    if (preset.lines.length === 1) {
-      const line = el(doc, 'span', 'line', preset.lines[0]);
-      if (preset.mode === 'tram') line.dataset.tram = preset.lines[0].trim();
+    for (const lineName of preset.lines) {
+      const line = el(doc, 'span', 'line', lineName);
+      if (preset.mode === 'tram') line.dataset.tram = lineName.trim();
       button.append(line);
     }
     const name = el(doc, 'span', 'tab-name', ojp.shortenLabel(preset.stopName));
@@ -876,8 +876,11 @@ export function startApp({
     const {preset} = board;
     const name = board.lastGood ? board.lastGood.stop.name : preset.stopName;
     const filters = [];
-    if (preset.lines.length) filters.push(preset.lines.join(','));
-    if (preset.direction) filters.push(`→ ${preset.direction}`);
+    const direction = ojp.describeDirection(preset.direction);
+    if (preset.lines.length && !(direction && typeof preset.direction === 'object')) {
+      filters.push(preset.lines.join(','));
+    }
+    if (direction) filters.push(direction);
     const nodes = [
       el(doc, 'span', 'stop-name', `◉ ${name}`),
       el(doc, 'span', 'stop-filters', filters.length ? `[${filters.join(' ')}]` : ''),

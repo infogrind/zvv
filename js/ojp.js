@@ -606,13 +606,38 @@ export function departureState(dep) {
   return State.SCHEDULED;
 }
 
+/**
+ * The direction filter that applies to `line`. `direction` is either one
+ * string for all lines or an object mapping line → direction, e.g.
+ * `{'4': 'Bahnhof', '5': 'Laubegg'}`; a line missing from the map has no
+ * direction filter.
+ */
+export function directionForLine(direction, line) {
+  if (direction && typeof direction === 'object') {
+    const key = String(line).trim().toLowerCase();
+    const match = Object.entries(direction)
+        .find(([l]) => l.trim().toLowerCase() === key);
+    return match ? String(match[1]) : '';
+  }
+  return String(direction ?? '');
+}
+
+/** Human-readable direction filter: "Bahnhof" or "4 → Bahnhof, 5 → Laubegg". */
+export function describeDirection(direction) {
+  if (direction && typeof direction === 'object') {
+    return Object.entries(direction).filter(([, d]) => d)
+        .map(([line, d]) => `${line} → ${d}`).join(', ');
+  }
+  return direction ? `→ ${direction}` : '';
+}
+
 /** Whether a departure matches the preset's line and direction filters. */
 export function matchesFilters(dep, {lines = [], direction = ''}) {
   const allowed = lines.map((l) => String(l).trim().toLowerCase()).filter(Boolean);
   if (allowed.length && !allowed.includes(dep.line.trim().toLowerCase())) {
     return false;
   }
-  const needle = String(direction).trim().toLowerCase();
+  const needle = directionForLine(direction, dep.line).trim().toLowerCase();
   if (needle) {
     const destMatch = dep.destination.toLowerCase().includes(needle);
     const refMatch = dep.directionRef.trim().toLowerCase() === needle;

@@ -28,7 +28,10 @@ const stopEvents = (events, sits = '') => wrap(`<OJPStopEventDelivery><siri:Resp
 const morning = stopEvents([
   ev('4', 'Bahnhof Altstetten Nord', 1, {delay: 10}),
   ev('4', 'Rehalp', 2),
+  ev('5', 'Laubegg', 3),
+  ev('5', 'Zoo', 4),
   ev('4', 'Bahnhof Altstetten Nord', 5, {delay: 150, sit: 'S1'}),
+  ev('5', 'Laubegg', 8, {delay: 40}),
   ev('4', 'Bahnhof Altstetten Nord', 9, {delay: 20}),
   ev('4', 'Rehalp', 10),
   ev('4', 'Bahnhof Altstetten Nord', 13),
