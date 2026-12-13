@@ -31,7 +31,7 @@ const morning = stopEvents([
   ev('5', 'Laubegg', 3),
   ev('5', 'Zoo', 4),
   ev('4', 'Zürich Altstetten, Bahnhof N', 5, {delay: 150, sit: 'S1'}),
-  ev('5', 'Laubegg', 8, {delay: 40}),
+  ev('5', 'Albisgütli', 8, {delay: 40}),
   ev('4', 'Zürich Altstetten, Bahnhof N', 9, {delay: 20}),
   ev('4', 'Rehalp', 10),
   ev('4', 'Zürich Altstetten, Bahnhof N', 13),

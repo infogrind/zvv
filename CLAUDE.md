@@ -51,7 +51,8 @@ There is no test suite, linter or formatter configured in the repo.
   `stopName`/`lines`/`direction`): the board resolves and fetches each
   (`board.resolvedStops`), and `ojp.mergeDepartureBoards` merges them, tagging
   every departure with `stopIndex`/`stopName`; `ojp.filtersFor` picks the
-  filters per departure. `direction` may also be a line → direction object.
+  filters per departure. `direction` may be a string, a list of
+  alternatives, or a line → string/list object (`ojp.directionsForLine`).
   Preset stop names resolve to OJP stop refs once and are cached
   in `localStorage` (`zvv-webapp.stop-refs`).
 - Tabs (`renderTabs`): row 1 is the presets, row 2 is the nearby board if
