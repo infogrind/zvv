@@ -646,13 +646,21 @@ export function matchesFilters(dep, {lines = [], direction = ''}) {
   return true;
 }
 
+/**
+ * The filters for one departure: those of the stop it was fetched at when
+ * the preset lists several `stops`, otherwise the preset's own.
+ */
+export function filtersFor(preset, dep) {
+  return preset.stops ? preset.stops[dep.stopIndex ?? 0] : preset;
+}
+
 /** Upcoming departures matching the filters, at most `limit`. */
 export function filterDepartures(departures, filters, now, limit = 6) {
   const out = [];
   for (const dep of departures) {
     const remS = (effectiveTime(dep) - now) / 1000;
     if (remS < -PAST_DEPARTURE_GRACE_SECONDS) continue;
-    if (!matchesFilters(dep, filters)) continue;
+    if (!matchesFilters(dep, filtersFor(filters, dep))) continue;
     out.push(dep);
     if (out.length >= limit) break;
   }
@@ -673,6 +681,23 @@ export function destinationsForLines(departures, lines) {
     }
   }
   return seen;
+}
+
+/**
+ * Merges the departure boards of several stops into one, sorted by time.
+ * Each departure gets `stopIndex` and `stopName`: where it leaves from.
+ */
+export function mergeDepartureBoards(results) {
+  const departures = results.flatMap((r, stopIndex) => r.departures.map(
+      (dep) => ({...dep, stopIndex, stopName: r.stop.name})));
+  departures.sort((a, b) => effectiveTime(a) - effectiveTime(b));
+  return {
+    stop: results[0].stop,
+    stops: results.map((r) => r.stop),
+    fetchedAt: results[0].fetchedAt,
+    responseTimestamp: results[0].responseTimestamp,
+    departures,
+  };
 }
 
 const zurichClockFormat = new Intl.DateTimeFormat('de-CH', {

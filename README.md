@@ -33,7 +33,8 @@ The screenshots use sample data (see
   departure they affect.
 - **Line and direction filters** per board, e.g. "only tram 4 towards
   Bahnhof", or one direction per line ("4 towards Bahnhof and 5 towards
-  Laubegg"). If the direction filter matches nothing, the board lists the
+  Laubegg"). A board can also combine neighboring stops (tram 8 from Bahnhof
+  Enge and tram 5 from Bahnhof Enge/Bederstrasse) into one list. If the direction filter matches nothing, the board lists the
   destinations that line actually serves from that stop, so a typo is easy to
   fix.
 - **Time-of-day default board**: before noon the morning board is shown, after
@@ -203,8 +204,28 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
 
 The board with the latest `defaultFromHour` that is not after the current
 Zurich hour is shown by default; boards with `weekdaysOnly: true` are skipped
-on weekends (the evening board uses this). The tab itself shows the board's lines and the stop name,
-shortened.
+on weekends (the evening board uses this). The tab itself shows the board's
+lines and the stop name, shortened.
+
+A board can also merge neighboring stops, each with its own lines and
+direction, by listing them in `stops` instead of `stopName`, `lines` and
+`direction` (each stop costs one request per refresh):
+
+```js
+{
+  id: 'evening',
+  label: 'Tram 5/8 · Bahnhof Enge',
+  stops: [                          // the tab shows the first stop's name
+    {stopName: 'Zürich, Bahnhof Enge', lines: ['8'],
+     direction: 'Kirche Fluntern'},
+    {stopName: 'Zürich, Bahnhof Enge/Bederstrasse', lines: ['5'],
+     direction: 'Rehalp'},
+  ],
+  mode: 'tram',
+  defaultFromHour: 12,
+  weekdaysOnly: true,
+}
+```
 
 Other tunables live next to it: `REFRESH_SECONDS` (poll interval),
 `MIN_REFRESH_SECONDS` (manual refresh limit), `STALE_AFTER_SECONDS`,
