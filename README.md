@@ -13,7 +13,7 @@ direction), with the right one picked automatically by time of day.
 
 | Commute board | Stops near you | Nearby board, dark mode |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/board.png" width="260" alt="Tram 4 board at Wetlistrasse with live countdowns, a 2-minute delay and a disruption message, and two favorites in the second tab row"> | <img src="docs/screenshots/nearby-stops.png" width="260" alt="Popup listing the five closest stops with their distance"> | <img src="docs/screenshots/nearby-board-dark.png" width="260" alt="Unfiltered board for Bellevue in dark mode, with tram line numbers in their line colors"> |
+| <img src="docs/screenshots/board.png" width="260" alt="Tram 4/5 board at Wetlistrasse with live countdowns, a 2-minute delay and a disruption message, and two favorites in the second tab row"> | <img src="docs/screenshots/nearby-stops.png" width="260" alt="Popup listing the five closest stops with their distance"> | <img src="docs/screenshots/nearby-board-dark.png" width="260" alt="Unfiltered board for Bellevue in dark mode, with tram line numbers in their line colors"> |
 
 The screenshots use sample data (see
 [Regenerating the screenshots](#regenerating-the-screenshots)).
@@ -32,7 +32,8 @@ The screenshots use sample data (see
 - **Disruption messages** (SIRI situations) are shown inline below the first
   departure they affect.
 - **Line and direction filters** per board, e.g. "only tram 4 towards
-  Bahnhof". If the direction filter matches nothing, the board lists the
+  Bahnhof", or one direction per line ("4 towards Bahnhof and 5 towards
+  Laubegg"). If the direction filter matches nothing, the board lists the
   destinations that line actually serves from that stop, so a typo is easy to
   fix.
 - **Time-of-day default board**: before noon the morning board is shown, after
@@ -187,10 +188,13 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
 ```js
 {
   id: 'morning',
-  label: 'Tram 4 · Wetlistrasse',   // accessible name and tooltip
+  label: 'Tram 4/5 · Wetlistrasse', // accessible name and tooltip
   stopName: 'Zürich, Wetlistrasse', // resolved to an OJP stop ID on first use
-  lines: ['4'],                     // empty array = all lines
-  direction: 'Bahnhof',             // substring of the destination; '' = any
+  lines: ['4', '5'],                // empty array = all lines
+  direction: {'4': 'Bahnhof', '5': 'Laubegg'},
+                                    // substring of the destination; '' = any;
+                                    // a string applies to all lines, an
+                                    // object sets one per line
   mode: 'tram',                     // 'tram' colors the line on the tab
   defaultFromHour: 0,               // board is the default from this hour on
   weekdaysOnly: false,              // true = never the default on Sat/Sun
@@ -199,8 +203,8 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
 
 The board with the latest `defaultFromHour` that is not after the current
 Zurich hour is shown by default; boards with `weekdaysOnly: true` are skipped
-on weekends (the evening board uses this). The tab itself shows the line (when the
-board has exactly one) and the stop name, shortened.
+on weekends (the evening board uses this). The tab itself shows the board's lines and the stop name,
+shortened.
 
 Other tunables live next to it: `REFRESH_SECONDS` (poll interval),
 `MIN_REFRESH_SECONDS` (manual refresh limit), `STALE_AFTER_SECONDS`,
