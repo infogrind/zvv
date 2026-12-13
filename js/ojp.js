@@ -606,29 +606,43 @@ export function departureState(dep) {
   return State.SCHEDULED;
 }
 
-/**
- * The direction filter that applies to `line`. `direction` is either one
- * string for all lines or an object mapping line → direction, e.g.
- * `{'4': 'Altstetten', '5': 'Laubegg'}`; a line missing from the map has no
- * direction filter.
- */
-export function directionForLine(direction, line) {
-  if (direction && typeof direction === 'object') {
-    const key = String(line).trim().toLowerCase();
-    const match = Object.entries(direction)
-        .find(([l]) => l.trim().toLowerCase() === key);
-    return match ? String(match[1]) : '';
-  }
-  return String(direction ?? '');
+/** Whether `direction` is a line → direction object (not a string or list). */
+export function isPerLineDirection(direction) {
+  return Boolean(direction) && typeof direction === 'object' &&
+      !Array.isArray(direction);
 }
 
-/** Human-readable direction filter: "Bahnhof" or "4 → Altstetten, 5 → Laubegg". */
-export function describeDirection(direction) {
-  if (direction && typeof direction === 'object') {
-    return Object.entries(direction).filter(([, d]) => d)
-        .map(([line, d]) => `${line} → ${d}`).join(', ');
+/**
+ * The direction filters that apply to `line`, any of which may match.
+ * `direction` is a string or a list of alternatives for all lines, or an
+ * object mapping line → string or list, e.g.
+ * `{'4': 'Altstetten', '5': ['Albisgütli', 'Laubegg']}`; a line missing from
+ * the map has no direction filter (empty result).
+ */
+export function directionsForLine(direction, line) {
+  let d = direction;
+  if (isPerLineDirection(d)) {
+    const key = String(line).trim().toLowerCase();
+    const match = Object.entries(d)
+        .find(([l]) => l.trim().toLowerCase() === key);
+    d = match ? match[1] : '';
   }
-  return direction ? `→ ${direction}` : '';
+  return (Array.isArray(d) ? d : [d])
+      .map((x) => String(x ?? '').trim()).filter(Boolean);
+}
+
+/**
+ * Human-readable direction filter: "→ Bahnhof", or
+ * "4 → Altstetten, 5 → Albisgütli/Laubegg" for per-line ones.
+ */
+export function describeDirection(direction) {
+  const alternatives = (d) => directionsForLine(d, '').join('/');
+  if (isPerLineDirection(direction)) {
+    return Object.entries(direction).filter(([, d]) => alternatives(d))
+        .map(([line, d]) => `${line} → ${alternatives(d)}`).join(', ');
+  }
+  const text = alternatives(direction);
+  return text ? `→ ${text}` : '';
 }
 
 /** Whether a departure matches the preset's line and direction filters. */
@@ -637,13 +651,16 @@ export function matchesFilters(dep, {lines = [], direction = ''}) {
   if (allowed.length && !allowed.includes(dep.line.trim().toLowerCase())) {
     return false;
   }
-  const needle = directionForLine(direction, dep.line).trim().toLowerCase();
-  if (needle) {
-    const destMatch = dep.destination.toLowerCase().includes(needle);
-    const refMatch = dep.directionRef.trim().toLowerCase() === needle;
-    if (!destMatch && !refMatch) return false;
-  }
-  return true;
+  const needles = directionsForLine(direction, dep.line)
+      .map((n) => n.toLowerCase());
+  if (!needles.length) return true;
+  // Also the everyday name: following a departure stores its shortened
+  // destination ("Bahnhof Tiefenbrunnen" for "Zürich Tiefenbrunnen, Bahnhof").
+  const names = [dep.destination, zurichStationName(dep.destination)]
+      .map((d) => d.toLowerCase());
+  const ref = dep.directionRef.trim().toLowerCase();
+  return needles.some((needle) => ref === needle ||
+      names.some((d) => d.includes(needle)));
 }
 
 /**
@@ -757,25 +774,35 @@ export function formatCountdown(effective, now) {
 }
 
 /**
- * Drops the redundant "Zürich, " prefix for destinations of Zurich stops
- * ("Zürich, Wetlistrasse", but also "Zürich Enge, Bahnhof").
+ * Rewrites Zurich station stops to their everyday name: "Zürich <district>,
+ * Bahnhof…" -> "Bahnhof <district>…" ("Zürich Tiefenbrunnen, Bahnhof" ->
+ * "Bahnhof Tiefenbrunnen", "Zürich Enge, Bahnhof/Bederstr." ->
+ * "Bahnhof Enge/Bederstr."). Other names are returned unchanged.
  */
-export function shortenDestination(destination, stopName) {
-  const prefix = 'Zürich, ';
-  if (destination.startsWith(prefix) && /^Zürich[\s,]/.test(String(stopName))) {
-    return destination.slice(prefix.length);
-  }
-  return destination;
+export function zurichStationName(name) {
+  return String(name).replace(/^Zürich ([^,]+), Bahnhof(?=$|[\s/])/, 'Bahnhof $1');
 }
 
 /**
- * Compact stop name for a tab: drops the leading "Zürich" (also before a
- * district, as in "Zürich Enge, Bahnhof") and abbreviates "Bahnhof" to "Bhf."
- * and a trailing "strasse" to "str." ("Zürich Enge, Bahnhof" -> "Enge, Bhf.",
+ * Shortens destinations of Zurich stops: drops the redundant "Zürich, "
+ * prefix and rewrites station stops with zurichStationName.
+ */
+export function shortenDestination(destination, stopName) {
+  if (!/^Zürich[\s,]/.test(String(stopName))) return destination;
+  const prefix = 'Zürich, ';
+  if (destination.startsWith(prefix)) return destination.slice(prefix.length);
+  return zurichStationName(destination);
+}
+
+/**
+ * Compact stop name for a tab: rewrites station stops with
+ * zurichStationName, drops the leading "Zürich" (also before a district, as
+ * in "Zürich Oerlikon, Sternen") and abbreviates "Bahnhof" to "Bhf." and a
+ * trailing "strasse" to "str." ("Zürich Enge, Bahnhof" -> "Bhf. Enge",
  * "Zürich, Wetlistrasse" -> "Wetlistr.").
  */
 export function shortenLabel(name) {
-  return String(name)
+  return zurichStationName(name)
       .replace(/^Zürich(,\s*|\s+(?=[^,]+,))/, '')
       .replace(/(^|[\s,/(-])Bahnhof(?=$|[\s,/)-])/g, '$1Bhf.')
       .replace(/strasse(?=$|[\s,/)-])/g, 'str.')

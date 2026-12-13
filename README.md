@@ -33,8 +33,10 @@ The screenshots use sample data (see
   departure they affect.
 - **Line and direction filters** per board, e.g. "only tram 8 towards
   Kirche Fluntern", or one direction per line ("4 towards Altstetten and 5
-  towards Laubegg"). A board can also combine neighboring stops (tram 8 from Zürich
-  Enge, Bahnhof and tram 5 from Zürich Enge, Bahnhof/Bederstr.) into one list.
+  towards Albisgütli or Laubegg"). A direction can list alternatives, for a
+  line whose end stop varies. A board can also combine neighboring stops
+  (tram 8 from Zürich Enge, Bahnhof and tram 5 from Zürich Enge,
+  Bahnhof/Bederstr.) into one list.
   If the direction filter matches nothing, the board lists the destinations
   that line actually serves from that stop, so a typo is easy to fix.
 - **Time-of-day default board**: before noon the morning board is shown, after
@@ -65,7 +67,9 @@ The screenshots use sample data (see
   second the favorites. While a nearby board is open, it takes the second row
   until its ✕ closes it. Tabs show the line number in its color and a
   shortened stop name ("Zürich, " dropped, "Bahnhof" → "Bhf.", "…strasse" →
-  "…str."). Favorite tabs also show their direction below the name, so two
+  "…str."). Zurich station stops read as people say them everywhere:
+  "Zürich Tiefenbrunnen, Bahnhof" becomes "Bahnhof Tiefenbrunnen" in the
+  list and "Bhf. Tiefenbrunnen" on a tab. Favorite tabs also show their direction below the name, so two
   favorites at the same stop (e.g. both directions of one bus) stay apart.
 - **Installable** as a home-screen app (web app manifest, Apple touch icon,
   standalone display mode).
@@ -192,10 +196,11 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
   label: 'Tram 4/5 · Wetlistrasse', // accessible name and tooltip
   stopName: 'Zürich, Wetlistrasse', // resolved to an OJP stop ID on first use
   lines: ['4', '5'],                // empty array = all lines
-  direction: {'4': 'Altstetten', '5': 'Laubegg'},
+  direction: {'4': 'Altstetten', '5': ['Albisgütli', 'Laubegg']},
                                     // substring of the destination; '' = any;
-                                    // a string applies to all lines, an
-                                    // object sets one per line
+                                    // a list matches any of its entries; a
+                                    // string or list applies to all lines,
+                                    // an object sets one per line
   mode: 'tram',                     // 'tram' colors the line on the tab
   defaultFromHour: 0,               // board is the default from this hour on
   weekdaysOnly: false,              // true = never the default on Sat/Sun
@@ -217,7 +222,7 @@ direction, by listing them in `stops` instead of `stopName`, `lines` and
   label: 'Tram 5/8 · Bahnhof Enge',
   stops: [                          // the tab shows the first stop's name
     {stopName: 'Zürich Enge, Bahnhof', lines: ['8'],
-     direction: 'Kirche Fluntern'},
+     direction: ['Kirche Fluntern', 'Zoo']},
     {stopName: 'Zürich Enge, Bahnhof/Bederstr.', lines: ['5'],
      direction: 'Rehalp'},
   ],
