@@ -222,7 +222,7 @@ direction, by listing them in `stops` instead of `stopName`, `lines` and
   label: 'Tram 5/8 · Bahnhof Enge',
   stops: [                          // the tab shows the first stop's name
     {stopName: 'Zürich Enge, Bahnhof', lines: ['8'],
-     direction: 'Kirche Fluntern'},
+     direction: ['Kirche Fluntern', 'Zoo']},
     {stopName: 'Zürich Enge, Bahnhof/Bederstr.', lines: ['5'],
      direction: 'Rehalp'},
   ],
