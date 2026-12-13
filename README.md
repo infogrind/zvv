@@ -31,9 +31,9 @@ The screenshots use sample data (see
   disruptions.
 - **Disruption messages** (SIRI situations) are shown inline below the first
   departure they affect.
-- **Line and direction filters** per board, e.g. "only tram 4 towards
-  Bahnhof", or one direction per line ("4 towards Bahnhof and 5 towards
-  Laubegg"). A board can also combine neighboring stops (tram 8 from Zürich
+- **Line and direction filters** per board, e.g. "only tram 8 towards
+  Kirche Fluntern", or one direction per line ("4 towards Altstetten and 5
+  towards Laubegg"). A board can also combine neighboring stops (tram 8 from Zürich
   Enge, Bahnhof and tram 5 from Zürich Enge, Bahnhof/Bederstr.) into one list.
   If the direction filter matches nothing, the board lists the destinations
   that line actually serves from that stop, so a typo is easy to fix.
@@ -192,7 +192,7 @@ Boards are defined in `PRESETS` at the top of [`js/app.js`](js/app.js):
   label: 'Tram 4/5 · Wetlistrasse', // accessible name and tooltip
   stopName: 'Zürich, Wetlistrasse', // resolved to an OJP stop ID on first use
   lines: ['4', '5'],                // empty array = all lines
-  direction: {'4': 'Bahnhof', '5': 'Laubegg'},
+  direction: {'4': 'Altstetten', '5': 'Laubegg'},
                                     // substring of the destination; '' = any;
                                     // a string applies to all lines, an
                                     // object sets one per line

@@ -18,7 +18,7 @@ export const PRESETS = Object.freeze([
     label: 'Tram 4/5 · Wetlistrasse',
     stopName: 'Zürich, Wetlistrasse',
     lines: ['4', '5'],
-    direction: {'4': 'Bahnhof', '5': 'Laubegg'},  // Per line.
+    direction: {'4': 'Altstetten', '5': 'Laubegg'},  // Per line.
     mode: 'tram',  // Colors the line badge on the tab.
     defaultFromHour: 0,  // Before noon: first tram of the morning commute.
   },
@@ -937,7 +937,7 @@ export function startApp({
     replaceIfChanged(ui.stopHeader, nodes);
   }
 
-  /** "8 → Kirche Fluntern", or "4 → Bahnhof, 5 → Laubegg" for per-line ones. */
+  /** "8 → Kirche Fluntern", or "4 → Altstetten, 5 → Laubegg" for per-line ones. */
   function describeFilters({lines = [], direction = ''}) {
     const dir = ojp.describeDirection(direction);
     if (dir && typeof direction === 'object') return dir;

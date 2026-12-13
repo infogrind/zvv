@@ -609,7 +609,7 @@ export function departureState(dep) {
 /**
  * The direction filter that applies to `line`. `direction` is either one
  * string for all lines or an object mapping line → direction, e.g.
- * `{'4': 'Bahnhof', '5': 'Laubegg'}`; a line missing from the map has no
+ * `{'4': 'Altstetten', '5': 'Laubegg'}`; a line missing from the map has no
  * direction filter.
  */
 export function directionForLine(direction, line) {
@@ -622,7 +622,7 @@ export function directionForLine(direction, line) {
   return String(direction ?? '');
 }
 
-/** Human-readable direction filter: "Bahnhof" or "4 → Bahnhof, 5 → Laubegg". */
+/** Human-readable direction filter: "Bahnhof" or "4 → Altstetten, 5 → Laubegg". */
 export function describeDirection(direction) {
   if (direction && typeof direction === 'object') {
     return Object.entries(direction).filter(([, d]) => d)
