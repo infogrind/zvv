@@ -639,7 +639,10 @@ export function matchesFilters(dep, {lines = [], direction = ''}) {
   }
   const needle = directionForLine(direction, dep.line).trim().toLowerCase();
   if (needle) {
-    const destMatch = dep.destination.toLowerCase().includes(needle);
+    // Also the everyday name: following a departure stores its shortened
+    // destination ("Bahnhof Tiefenbrunnen" for "Zürich Tiefenbrunnen, Bahnhof").
+    const destMatch = [dep.destination, zurichStationName(dep.destination)]
+        .some((d) => d.toLowerCase().includes(needle));
     const refMatch = dep.directionRef.trim().toLowerCase() === needle;
     if (!destMatch && !refMatch) return false;
   }
@@ -757,25 +760,35 @@ export function formatCountdown(effective, now) {
 }
 
 /**
- * Drops the redundant "Zürich, " prefix for destinations of Zurich stops
- * ("Zürich, Wetlistrasse", but also "Zürich Enge, Bahnhof").
+ * Rewrites Zurich station stops to their everyday name: "Zürich <district>,
+ * Bahnhof…" -> "Bahnhof <district>…" ("Zürich Tiefenbrunnen, Bahnhof" ->
+ * "Bahnhof Tiefenbrunnen", "Zürich Enge, Bahnhof/Bederstr." ->
+ * "Bahnhof Enge/Bederstr."). Other names are returned unchanged.
  */
-export function shortenDestination(destination, stopName) {
-  const prefix = 'Zürich, ';
-  if (destination.startsWith(prefix) && /^Zürich[\s,]/.test(String(stopName))) {
-    return destination.slice(prefix.length);
-  }
-  return destination;
+export function zurichStationName(name) {
+  return String(name).replace(/^Zürich ([^,]+), Bahnhof(?=$|[\s/])/, 'Bahnhof $1');
 }
 
 /**
- * Compact stop name for a tab: drops the leading "Zürich" (also before a
- * district, as in "Zürich Enge, Bahnhof") and abbreviates "Bahnhof" to "Bhf."
- * and a trailing "strasse" to "str." ("Zürich Enge, Bahnhof" -> "Enge, Bhf.",
+ * Shortens destinations of Zurich stops: drops the redundant "Zürich, "
+ * prefix and rewrites station stops with zurichStationName.
+ */
+export function shortenDestination(destination, stopName) {
+  if (!/^Zürich[\s,]/.test(String(stopName))) return destination;
+  const prefix = 'Zürich, ';
+  if (destination.startsWith(prefix)) return destination.slice(prefix.length);
+  return zurichStationName(destination);
+}
+
+/**
+ * Compact stop name for a tab: rewrites station stops with
+ * zurichStationName, drops the leading "Zürich" (also before a district, as
+ * in "Zürich Oerlikon, Sternen") and abbreviates "Bahnhof" to "Bhf." and a
+ * trailing "strasse" to "str." ("Zürich Enge, Bahnhof" -> "Bhf. Enge",
  * "Zürich, Wetlistrasse" -> "Wetlistr.").
  */
 export function shortenLabel(name) {
-  return String(name)
+  return zurichStationName(name)
       .replace(/^Zürich(,\s*|\s+(?=[^,]+,))/, '')
       .replace(/(^|[\s,/(-])Bahnhof(?=$|[\s,/)-])/g, '$1Bhf.')
       .replace(/strasse(?=$|[\s,/)-])/g, 'str.')

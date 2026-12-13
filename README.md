@@ -65,7 +65,9 @@ The screenshots use sample data (see
   second the favorites. While a nearby board is open, it takes the second row
   until its ✕ closes it. Tabs show the line number in its color and a
   shortened stop name ("Zürich, " dropped, "Bahnhof" → "Bhf.", "…strasse" →
-  "…str."). Favorite tabs also show their direction below the name, so two
+  "…str."). Zurich station stops read as people say them everywhere:
+  "Zürich Tiefenbrunnen, Bahnhof" becomes "Bahnhof Tiefenbrunnen" in the
+  list and "Bhf. Tiefenbrunnen" on a tab. Favorite tabs also show their direction below the name, so two
   favorites at the same stop (e.g. both directions of one bus) stay apart.
 - **Installable** as a home-screen app (web app manifest, Apple touch icon,
   standalone display mode).
